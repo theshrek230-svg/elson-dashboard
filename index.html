@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Elson"/>
+<title>Elson's Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg: #0a0a0a;
+  --bg2: #111111;
+  --bg3: #1a1a1a;
+  --border: #242424;
+  --border2: #2e2e2e;
+  --text: #f0f0f0;
+  --text2: #888;
+  --text3: #444;
+  --accent: #c8f557;
+  --accent2: #7fff9e;
+  --blue: #57b8ff;
+  --amber: #ffb347;
+  --red: #ff6b6b;
+  --purple: #b99dff;
+  --font-display: 'Syne', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --r: 12px;
+  --r-sm: 8px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html { background: var(--bg); }
+body {
+  font-family: var(--font-display);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  max-width: 480px;
+  margin: 0 auto;
+  padding-bottom: 90px;
+}
+
+/* NAV */
+.nav {
+  position: fixed;
+  bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 100%; max-width: 480px;
+  background: rgba(10,10,10,0.92);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border);
+  display: flex;
+  z-index: 100;
+  padding: 8px 0 20px;
+}
+.nav-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  background: none;
+  border: none;
+  color: var(--text3);
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.nav-btn.active { color: var(--accent); }
+.nav-icon { font-size: 20px; line-height: 1; }
+
+/* PAGES */
+.page { display: none; padding: 0 16px; }
+.page.active { display: block; }
+
+/* HEADER */
+.page-header {
+  padding: 20px 0 12px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.page-title {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.page-date {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text2);
+}
+
+/* CARDS */
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.card-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text2);
+  margin-bottom: 12px;
+}
+
+/* METRICS */
+.metrics { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 12px; }
+.metrics-2 { grid-template-columns: repeat(2,1fr); }
+.metric {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 12px;
+}
+.metric-val { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+.metric-val.accent { color: var(--accent); }
+.metric-val.blue { color: var(--blue); }
+.metric-val.amber { color: var(--amber); }
+.metric-label { font-size: 11px; color: var(--text2); margin-top: 4px; font-family: var(--font-mono); }
+
+/* ROWS */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.row:last-child { border-bottom: none; }
+.row-main { flex: 1; }
+.row-label { font-size: 14px; font-weight: 500; }
+.row-sub { font-size: 12px; color: var(--text2); font-family: var(--font-mono); margin-top: 2px; }
+
+/* BADGES */
+.badge {
+  font-size: 10px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  letter-spacing: 0.05em;
+  padding: 3px 8px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+.badge-green { background: rgba(200,245,87,0.12); color: var(--accent); border: 1px solid rgba(200,245,87,0.2); }
+.badge-blue { background: rgba(87,184,255,0.12); color: var(--blue); border: 1px solid rgba(87,184,255,0.2); }
+.badge-amber { background: rgba(255,179,71,0.12); color: var(--amber); border: 1px solid rgba(255,179,71,0.2); }
+.badge-red { background: rgba(255,107,107,0.12); color: var(--red); border: 1px solid rgba(255,107,107,0.2); }
+.badge-purple { background: rgba(185,157,255,0.12); color: var(--purple); border: 1px solid rgba(185,157,255,0.2); }
+
+/* CHECKBOX */
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  user-select: none;
+}
+.check-row:last-child { border-bottom: none; }
+.checkbox {
+  width: 20px; height: 20px;
+  border-radius: 6px;
+  border: 1.5px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.15s;
+  font-size: 12px;
+}
+.checkbox.checked { background: var(--accent); border-color: var(--accent); color: #000; }
+.check-text { flex: 1; font-size: 14px; }
+.check-text.done { text-decoration: line-through; color: var(--text3); }
+.check-pri { font-family: var(--font-mono); font-size: 10px; color: var(--text3); }
+.check-pri.high { color: var(--red); }
+.check-pri.med { color: var(--amber); }
+.check-pri.low { color: var(--text3); }
+
+/* INPUTS */
+.input-row { display: flex; gap: 8px; margin-top: 12px; }
+.inp {
+  flex: 1;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: var(--r-sm);
+  padding: 10px 12px;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.inp:focus { border-color: var(--accent); }
+.inp::placeholder { color: var(--text3); }
+.inp-sm { max-width: 70px; }
+.sel {
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: var(--r-sm);
+  padding: 10px 8px;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 13px;
+  outline: none;
+}
+.btn {
+  background: var(--accent);
+  color: #000;
+  border: none;
+  border-radius: var(--r-sm);
+  padding: 10px 16px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
+  white-space: nowrap;
+}
+.btn:active { opacity: 0.8; }
+.btn-ghost {
+  background: var(--bg3);
+  color: var(--text2);
+  border: 1px solid var(--border2);
+}
+.btn-sm { padding: 6px 10px; font-size: 11px; }
+.del-btn {
+  background: none;
+  border: none;
+  color: var(--text3);
+  font-size: 18px;
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+}
+.del-btn:active { color: var(--red); }
+
+/* PILLS */
+.pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.pill {
+  padding: 6px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--border2);
+  background: var(--bg3);
+  color: var(--text2);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.pill.on { background: var(--accent); border-color: var(--accent); color: #000; }
+
+/* WATER */
+.water-grid { display: grid; grid-template-columns: repeat(8,1fr); gap: 6px; margin-top: 10px; }
+.water-cup {
+  aspect-ratio: 1;
+  border-radius: 8px;
+  border: 1.5px solid var(--border2);
+  background: var(--bg3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.water-cup.filled { background: rgba(87,184,255,0.15); border-color: var(--blue); }
+
+/* PROGRESS BAR */
+.pbar { height: 4px; background: var(--border); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+.pfill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.4s; }
+
+/* RINGS */
+.rings { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+.ring-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.ring-label { font-size: 11px; color: var(--text2); font-family: var(--font-mono); }
+svg.ring { transform: rotate(-90deg); }
+.ring-track { fill: none; stroke: var(--border); stroke-width: 4; }
+.ring-fill { fill: none; stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset 0.5s; }
+
+/* STREAK DISPLAY */
+.streak-big {
+  font-size: 64px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: var(--accent);
+  line-height: 1;
+  text-align: center;
+  padding: 8px 0;
+}
+.streak-sub { text-align: center; font-size: 13px; color: var(--text2); font-family: var(--font-mono); margin-bottom: 12px; }
+
+/* CHECKIN BTN */
+.checkin-btn {
+  width: 100%;
+  padding: 14px;
+  background: var(--accent);
+  color: #000;
+  border: none;
+  border-radius: var(--r);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: -0.01em;
+  transition: opacity 0.15s;
+}
+.checkin-btn:active { opacity: 0.85; }
+.checkin-btn.done { background: var(--bg3); color: var(--text2); border: 1px solid var(--border2); }
+
+/* PIANO LOG */
+.log-entry {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.log-entry:last-child { border-bottom: none; }
+.log-min { font-size: 18px; font-weight: 700; color: var(--accent); font-family: var(--font-mono); }
+.log-note { font-size: 13px; color: var(--text2); flex: 1; }
+.log-date { font-size: 11px; color: var(--text3); font-family: var(--font-mono); }
+
+/* TOAST */
+.toast {
+  position: fixed;
+  bottom: 100px;
+  left: 50%; transform: translateX(-50%);
+  background: var(--accent);
+  color: #000;
+  padding: 10px 20px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  z-index: 999;
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; }
+
+/* LOADING */
+.loading { text-align: center; padding: 40px; color: var(--text3); font-family: var(--font-mono); font-size: 13px; }
+
+/* ACTION ITEMS */
+.action-done .check-text { text-decoration: line-through; color: var(--text3); }
+</style>
+</head>
+<body>
+
+<!-- PAGES -->
+<div id="page-goals" class="page active">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Today</div>
+      <div class="page-date" id="today-date"></div>
+    </div>
+    <div class="page-date" id="day-of-year"></div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="metric-val accent" id="streak-display">0</div>
+      <div class="metric-label">day streak 🔥</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val" id="tasks-display">0/0</div>
+      <div class="metric-label">tasks done</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val blue" id="water-display">0/8</div>
+      <div class="metric-label">cups water</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="rings">
+      <div class="ring-wrap">
+        <svg class="ring" width="72" height="72" viewBox="0 0 72 72">
+          <circle class="ring-track" cx="36" cy="36" r="30"/>
+          <circle class="ring-fill" id="ring-tasks" cx="36" cy="36" r="30" stroke="#b99dff" stroke-dasharray="188.5" stroke-dashoffset="188.5"/>
+        </svg>
+        <div class="ring-label">Tasks</div>
+      </div>
+      <div class="ring-wrap">
+        <svg class="ring" width="72" height="72" viewBox="0 0 72 72">
+          <circle class="ring-track" cx="36" cy="36" r="30"/>
+          <circle class="ring-fill" id="ring-water" cx="36" cy="36" r="30" stroke="#57b8ff" stroke-dasharray="188.5" stroke-dashoffset="188.5"/>
+        </svg>
+        <div class="ring-label">Water</div>
+      </div>
+      <div class="ring-wrap">
+        <svg class="ring" width="72" height="72" viewBox="0 0 72 72">
+          <circle class="ring-track" cx="36" cy="36" r="30"/>
+          <circle class="ring-fill" id="ring-supps" cx="36" cy="36" r="30" stroke="#c8f557" stroke-dasharray="188.5" stroke-dashoffset="188.5"/>
+        </svg>
+        <div class="ring-label">Supps</div>
+      </div>
+    </div>
+  </div>
+
+  <button class="checkin-btn" id="checkin-btn" onclick="checkIn()">Check in today ✓</button>
+
+  <div class="card" style="margin-top:12px">
+    <div class="card-title">To-do list</div>
+    <div id="todo-list"><div class="loading">Loading...</div></div>
+    <div class="input-row">
+      <input class="inp" id="todo-input" placeholder="New task..." onkeydown="if(event.key==='Enter')addTodo()"/>
+      <select class="sel" id="todo-pri">
+        <option value="high">High</option>
+        <option value="med" selected>Med</option>
+        <option value="low">Low</option>
+      </select>
+      <button class="btn" onclick="addTodo()">+</button>
+    </div>
+  </div>
+</div>
+
+<!-- HEALTH -->
+<div id="page-health" class="page">
+  <div class="page-header"><div class="page-title">Health</div></div>
+
+  <div class="card">
+    <div class="card-title">Water intake</div>
+    <div style="display:flex;align-items:baseline;gap:6px">
+      <span style="font-size:36px;font-weight:700;color:var(--blue)" id="water-num">0</span>
+      <span style="color:var(--text2);font-family:var(--font-mono);font-size:13px">/ 8 cups</span>
+    </div>
+    <div class="water-grid" id="water-grid"></div>
+    <div style="margin-top:10px;display:flex;gap:8px">
+      <button class="btn btn-ghost btn-sm" onclick="resetWater()">Reset</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Supplements</div>
+    <div id="supp-list"><div class="loading">Loading...</div></div>
+    <div class="input-row">
+      <input class="inp" id="supp-input" placeholder="Add supplement..." onkeydown="if(event.key==='Enter')addSupp()"/>
+      <button class="btn" onclick="addSupp()">+</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Gym days this week</div>
+    <div class="pills" id="gym-pills">
+      <button class="pill" data-day="Mon" onclick="toggleGym(this)">Mon</button>
+      <button class="pill" data-day="Tue" onclick="toggleGym(this)">Tue</button>
+      <button class="pill" data-day="Wed" onclick="toggleGym(this)">Wed</button>
+      <button class="pill" data-day="Thu" onclick="toggleGym(this)">Thu</button>
+      <button class="pill" data-day="Fri" onclick="toggleGym(this)">Fri</button>
+      <button class="pill" data-day="Sat" onclick="toggleGym(this)">Sat</button>
+      <button class="pill" data-day="Sun" onclick="toggleGym(this)">Sun</button>
+    </div>
+    <div style="margin-top:10px;font-family:var(--font-mono);font-size:12px;color:var(--text2)" id="gym-count">0 days this week</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Weight log</div>
+    <div class="metrics metrics-2">
+      <div class="metric">
+        <div class="metric-val" id="wt-cur">—</div>
+        <div class="metric-label">current lbs</div>
+      </div>
+      <div class="metric">
+        <div class="metric-val amber" id="wt-delta">—</div>
+        <div class="metric-label">to goal</div>
+      </div>
+    </div>
+    <div class="input-row">
+      <input class="inp" id="wt-input" placeholder="Current weight" type="number"/>
+      <input class="inp inp-sm" id="wt-goal" placeholder="Goal"/>
+      <button class="btn" onclick="logWeight()">Log</button>
+    </div>
+  </div>
+</div>
+
+<!-- FINANCE -->
+<div id="page-finance" class="page">
+  <div class="page-header"><div class="page-title">Finance</div></div>
+
+  <!-- Editable summary metrics -->
+  <div class="metrics">
+    <div class="metric" onclick="editFinStat('takehome')">
+      <div class="metric-val accent" id="fin-takehome">$1,328</div>
+      <div class="metric-label">take-home/mo ✎</div>
+    </div>
+    <div class="metric" onclick="editFinStat('expenses')">
+      <div class="metric-val" id="fin-expenses">$519</div>
+      <div class="metric-label">expenses/mo ✎</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val accent" id="fin-savings">61%</div>
+      <div class="metric-label">savings rate</div>
+    </div>
+  </div>
+
+  <!-- Accounts — editable balances -->
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div class="card-title" style="margin-bottom:0">Accounts</div>
+      <button class="btn btn-ghost btn-sm" onclick="promptAddAccount()">+ Add</button>
+    </div>
+    <div id="accounts-list"><div class="loading">Loading...</div></div>
+  </div>
+
+  <!-- Empire Protocol — editable holdings -->
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div class="card-title" style="margin-bottom:0">Empire Protocol — Roth IRA</div>
+      <button class="btn btn-ghost btn-sm" onclick="promptAddHolding()">+ Add</button>
+    </div>
+    <div id="holdings-list"><div class="loading">Loading...</div></div>
+  </div>
+
+  <!-- Subscriptions -->
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div class="card-title" style="margin-bottom:0">Subscriptions</div>
+      <button class="btn btn-ghost btn-sm" onclick="promptAddSub()">+ Add</button>
+    </div>
+    <div id="sub-list"><div class="loading">Loading...</div></div>
+  </div>
+</div>
+
+<!-- SCHOOL -->
+<div id="page-school" class="page">
+  <div class="page-header"><div class="page-title">School</div></div>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="metric-val accent">3.83</div>
+      <div class="metric-label">cum. GPA</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val">49</div>
+      <div class="metric-label">credits done</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val" style="font-size:18px">Sp '27</div>
+      <div class="metric-label">UCF transfer</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Action items</div>
+    <div id="action-list"><div class="loading">Loading...</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Summer 2026</div>
+    <div class="row"><div class="row-main"><div class="row-label">COP 1000 — Intro to Programming</div><div class="row-sub">Online</div></div><span class="badge badge-blue">Active</span></div>
+    <div class="row"><div class="row-main"><div class="row-label">CGS 1100 — Microcomputer Apps</div><div class="row-sub">Online</div></div><span class="badge badge-blue">Active</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Fall 2026</div>
+    <div class="row"><div class="row-main"><div class="row-label">COP 2700 — Database / SQL</div><div class="row-sub">Murcia · Hybrid</div></div><span class="badge badge-purple">Registered</span></div>
+    <div class="row"><div class="row-main"><div class="row-label">CAI 1001 — AI Thinking</div><div class="row-sub">Hammond · Hybrid</div></div><span class="badge badge-purple">Registered</span></div>
+    <div class="row"><div class="row-main"><div class="row-label">HSC 2531 — Medical Terminology</div><div class="row-sub">Lajoie · Live Online</div></div><span class="badge badge-purple">Registered</span></div>
+    <div class="row"><div class="row-main"><div class="row-label">DEP — Human Growth & Dev</div><div class="row-sub">Alison America · Online</div></div><span class="badge badge-purple">Registered</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Spring 2026 grades</div>
+    <div class="row"><div class="row-label">CHM1045L — Chemistry Lab</div><span class="badge badge-green">A</span></div>
+    <div class="row"><div class="row-label">CHM1045 — Chemistry</div><span class="badge badge-green">B</span></div>
+    <div class="row"><div class="row-label">SPC1017 — Speech Comm</div><span class="badge badge-green">A</span></div>
+    <div class="row"><div class="row-label">PSY2012 — Psychology</div><span class="badge badge-green">A</span></div>
+    <div class="row"><div class="row-label">LIT1000 — Literature</div><span class="badge badge-green">A</span></div>
+    <div class="row"><div class="row-label" style="font-weight:700">Semester GPA</div><span style="font-weight:700;color:var(--accent)">3.76</span></div>
+  </div>
+</div>
+
+<!-- PIANO -->
+<div id="page-piano" class="page">
+  <div class="page-header"><div class="page-title">Piano</div></div>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="metric-val accent" id="piano-today">0</div>
+      <div class="metric-label">min today</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val" id="piano-week">0</div>
+      <div class="metric-label">min this week</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val">8+</div>
+      <div class="metric-label">yrs playing</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Log practice</div>
+    <div class="input-row">
+      <input class="inp inp-sm" id="piano-min-inp" placeholder="Min" type="number"/>
+      <input class="inp" id="piano-note-inp" placeholder="What did you work on?"/>
+      <button class="btn" onclick="logPiano()">Log</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Active projects</div>
+    <div class="row"><div class="row-main"><div class="row-label">Carlos piece</div><div class="row-sub">Original composition · retiring coworker</div></div><span class="badge badge-amber">Writing</span></div>
+    <div class="row"><div class="row-main"><div class="row-label">PBSC Jazz Combo</div><div class="row-sub">T/Th afternoons · Stephen Scott</div></div><span class="badge badge-green">Summer '26</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Practice log</div>
+    <div id="piano-log"><div class="loading">Loading...</div></div>
+  </div>
+</div>
+
+<!-- CALENDAR -->
+<div id="page-calendar" class="page">
+  <div class="page-header"><div class="page-title">Calendar</div></div>
+  <div class="card" style="padding:0;overflow:hidden;border-radius:var(--r)">
+    <iframe src="https://calendar.google.com/calendar/embed?src=elsonc2125%40gmail.com&ctz=America%2FNew_York&bgcolor=%230a0a0a&color=%23c8f557&showTitle=0&showNav=1&showDate=1&showPrint=0&showTabs=0&showCalendars=0&showTz=0&mode=AGENDA"
+      style="width:100%;height:600px;border:none;display:block"
+      frameborder="0"
+      scrolling="no">
+    </iframe>
+  </div>
+  <div style="text-align:center;padding:8px 0;font-family:var(--font-mono);font-size:11px;color:var(--text3)">synced from Google Calendar</div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="nav">
+  <button class="nav-btn active" onclick="showPage('goals',this)">
+    <span class="nav-icon">◎</span>Today
+  </button>
+  <button class="nav-btn" onclick="showPage('health',this)">
+    <span class="nav-icon">♡</span>Health
+  </button>
+  <button class="nav-btn" onclick="showPage('finance',this)">
+    <span class="nav-icon">◈</span>Finance
+  </button>
+  <button class="nav-btn" onclick="showPage('school',this)">
+    <span class="nav-icon">◻</span>School
+  </button>
+  <button class="nav-btn" onclick="showPage('piano',this)">
+    <span class="nav-icon">♪</span>Piano
+  </button>
+  <button class="nav-btn" onclick="showPage('calendar',this)">
+    <span class="nav-icon">▦</span>Cal
+  </button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_URL = 'https://ltzfpdwkfioxkufmkong.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_79xLVcfWwRd0URpqW01jew_YZpfdbAr';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+function toast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function setRing(id, pct) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  el.style.strokeDashoffset = 188.5 * (1 - Math.min(1, Math.max(0, pct)));
+}
+
+function getDayOfYear() {
+  var now = new Date(), start = new Date(now.getFullYear(), 0, 0);
+  return Math.floor((now - start) / 86400000);
+}
+
+function getWeekStart() {
+  var d = new Date();
+  d.setHours(0,0,0,0);
+  d.setDate(d.getDate() - d.getDay());
+  return d.toISOString();
+}
+
+var todayStr = new Date().toDateString();
+
+// Init header
+(function() {
+  var d = new Date();
+  document.getElementById('today-date').textContent = d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  document.getElementById('day-of-year').textContent = 'Day #' + getDayOfYear();
+})();
+
+// ── STREAK ──
+async function loadStreak() {
+  var {data} = await sb.from('streak').select('*').limit(1).single();
+  if (!data) return;
+  document.getElementById('streak-display').textContent = data.count;
+}
+
+async function checkIn() {
+  var {data} = await sb.from('streak').select('*').limit(1).single();
+  if (!data) return;
+  if (data.last_date === todayStr) { toast('Already checked in today ✓'); return; }
+  var yesterday = new Date(Date.now()-86400000).toDateString();
+  var newCount = data.last_date === yesterday ? data.count + 1 : 1;
+  await sb.from('streak').update({count: newCount, last_date: todayStr}).eq('id', data.id);
+  document.getElementById('streak-display').textContent = newCount;
+  var btn = document.getElementById('checkin-btn');
+  btn.textContent = 'Checked in ✓';
+  btn.classList.add('done');
+  toast('Streak: ' + newCount + ' days 🔥');
+}
+
+// ── TODOS ──
+var todos = [];
+async function loadTodos() {
+  var {data} = await sb.from('todos').select('*').order('created_at', {ascending:false});
+  todos = data || [];
+  renderTodos();
+}
+
+function renderTodos() {
+  var done = todos.filter(t=>t.done).length;
+  document.getElementById('tasks-display').textContent = done + '/' + todos.length;
+  setRing('ring-tasks', todos.length ? done/todos.length : 0);
+  var html = todos.map(t => `
+    <div class="check-row" onclick="toggleTodo('${t.id}',${t.done})">
+      <div class="checkbox ${t.done?'checked':''}">✓</div>
+      <div class="check-text ${t.done?'done':''}">${t.text}</div>
+      <span class="check-pri ${t.priority}">${t.priority}</span>
+      <button class="del-btn" onclick="event.stopPropagation();deleteTodo('${t.id}')">×</button>
+    </div>
+  `).join('');
+  document.getElementById('todo-list').innerHTML = html || '<div style="color:var(--text3);font-size:13px;padding:8px 0">No tasks. Add one below.</div>';
+}
+
+async function addTodo() {
+  var inp = document.getElementById('todo-input');
+  var pri = document.getElementById('todo-pri').value;
+  if (!inp.value.trim()) return;
+  var {data} = await sb.from('todos').insert({text:inp.value.trim(), priority:pri, done:false}).select().single();
+  if (data) { todos.unshift(data); inp.value=''; renderTodos(); }
+}
+
+async function toggleTodo(id, done) {
+  await sb.from('todos').update({done:!done}).eq('id',id);
+  var t = todos.find(x=>x.id===id);
+  if (t) t.done = !done;
+  renderTodos();
+}
+
+async function deleteTodo(id) {
+  await sb.from('todos').delete().eq('id',id);
+  todos = todos.filter(x=>x.id!==id);
+  renderTodos();
+}
+
+// ── WATER ──
+var waterData = {cups:0, id:null};
+async function loadWater() {
+  var {data} = await sb.from('health').select('*').eq('date',todayStr).single();
+  if (data) { waterData = {cups: data.water_cups||0, id: data.id}; }
+  else {
+    var {data:nd} = await sb.from('health').insert({date:todayStr, water_cups:0, gym_days:[]}).select().single();
+    if (nd) waterData = {cups:0, id:nd.id};
+  }
+  renderWater();
+}
+
+function renderWater() {
+  var cups = waterData.cups;
+  document.getElementById('water-num').textContent = cups;
+  document.getElementById('water-display').textContent = cups + '/8';
+  setRing('ring-water', cups/8);
+  var html='';
+  for(var i=0;i<8;i++) html+=`<div class="water-cup ${i<cups?'filled':''}" onclick="tapCup(${i})">💧</div>`;
+  document.getElementById('water-grid').innerHTML = html;
+}
+
+async function tapCup(i) {
+  var newCups = (waterData.cups === i+1) ? i : i+1;
+  waterData.cups = newCups;
+  if (waterData.id) await sb.from('health').update({water_cups:newCups}).eq('id',waterData.id);
+  renderWater();
+}
+
+async function resetWater() {
+  waterData.cups = 0;
+  if (waterData.id) await sb.from('health').update({water_cups:0}).eq('id',waterData.id);
+  renderWater();
+  toast('Water reset');
+}
+
+// ── SUPPLEMENTS ──
+var supps = [], suppsTaken = [];
+async function loadSupps() {
+  var {data:s} = await sb.from('supplements').select('*').order('position');
+  supps = s || [];
+  var {data:st} = await sb.from('supps_taken').select('*').eq('date',todayStr);
+  suppsTaken = (st||[]).map(x=>x.supp_id);
+  renderSupps();
+}
+
+function renderSupps() {
+  var done = suppsTaken.length;
+  setRing('ring-supps', supps.length ? done/supps.length : 0);
+  var html = supps.map(s => {
+    var on = suppsTaken.includes(s.id);
+    return `<div class="check-row" onclick="toggleSupp('${s.id}',${on})">
+      <div class="checkbox ${on?'checked':''}">✓</div>
+      <div class="check-text ${on?'done':''}">${s.name}</div>
+      <button class="del-btn" onclick="event.stopPropagation();deleteSupp('${s.id}')">×</button>
+    </div>`;
+  }).join('');
+  document.getElementById('supp-list').innerHTML = html || '<div style="color:var(--text3);font-size:13px;padding:8px 0">No supplements added.</div>';
+}
+
+async function addSupp() {
+  var inp = document.getElementById('supp-input');
+  if (!inp.value.trim()) return;
+  var {data} = await sb.from('supplements').insert({name:inp.value.trim(), position:supps.length}).select().single();
+  if (data) { supps.push(data); inp.value=''; renderSupps(); }
+}
+
+async function deleteSupp(id) {
+  await sb.from('supplements').delete().eq('id',id);
+  supps = supps.filter(s=>s.id!==id);
+  suppsTaken = suppsTaken.filter(x=>x!==id);
+  renderSupps();
+}
+
+async function toggleSupp(id, on) {
+  if (on) {
+    await sb.from('supps_taken').delete().eq('supp_id',id).eq('date',todayStr);
+    suppsTaken = suppsTaken.filter(x=>x!==id);
+  } else {
+    await sb.from('supps_taken').insert({supp_id:id, date:todayStr});
+    suppsTaken.push(id);
+  }
+  renderSupps();
+}
+
+// ── GYM ──
+var gymDays = [];
+async function loadGym() {
+  var {data} = await sb.from('health').select('*').eq('date',todayStr).single();
+  gymDays = (data && data.gym_days) ? data.gym_days : [];
+  renderGym();
+}
+
+function renderGym() {
+  document.querySelectorAll('#gym-pills .pill').forEach(p => {
+    p.classList.toggle('on', gymDays.includes(p.dataset.day));
+  });
+  document.getElementById('gym-count').textContent = gymDays.length + ' day' + (gymDays.length===1?'':'s') + ' this week';
+}
+
+async function toggleGym(el) {
+  var day = el.dataset.day;
+  var idx = gymDays.indexOf(day);
+  if (idx>=0) gymDays.splice(idx,1); else gymDays.push(day);
+  if (waterData.id) await sb.from('health').update({gym_days:gymDays}).eq('id',waterData.id);
+  renderGym();
+}
+
+// ── WEIGHT ──
+async function loadWeight() {
+  var {data} = await sb.from('health').select('weight,weight_goal').eq('date',todayStr).single();
+  if (data && data.weight) {
+    document.getElementById('wt-cur').textContent = data.weight;
+    if (data.weight_goal) document.getElementById('wt-delta').textContent = Math.abs(data.weight_goal - data.weight).toFixed(1);
+  }
+}
+
+async function logWeight() {
+  var cur = parseFloat(document.getElementById('wt-input').value);
+  var goal = parseFloat(document.getElementById('wt-goal').value);
+  if (isNaN(cur)) return;
+  if (waterData.id) await sb.from('health').update({weight:cur, weight_goal:isNaN(goal)?null:goal}).eq('id',waterData.id);
+  document.getElementById('wt-cur').textContent = cur;
+  if (!isNaN(goal)) document.getElementById('wt-delta').textContent = Math.abs(goal-cur).toFixed(1);
+  document.getElementById('wt-input').value='';
+  document.getElementById('wt-goal').value='';
+  toast('Weight logged ✓');
+}
+
+// ── SUBSCRIPTIONS ──
+var subs = [];
+async function loadSubs() {
+  var {data} = await sb.from('subscriptions').select('*').order('name');
+  subs = data || [];
+  renderSubs();
+}
+
+function renderSubs() {
+  var total = subs.reduce((s,x)=>s+parseFloat(x.amount||0),0);
+  var html = subs.map(s=>`
+    <div class="row">
+      <div class="row-main"><div class="row-label">${s.name}</div></div>
+      <span style="font-family:var(--font-mono);font-size:13px;color:var(--text2)">$${parseFloat(s.amount).toFixed(2)}/mo</span>
+      <button class="del-btn" onclick="deleteSub('${s.id}')">×</button>
+    </div>
+  `).join('');
+  html += `<div style="padding:10px 0 0;font-family:var(--font-mono);font-size:12px;color:var(--text2)">Total: $${total.toFixed(2)}/mo</div>`;
+  document.getElementById('sub-list').innerHTML = html;
+}
+
+async function promptAddSub() {
+  var name = prompt('Subscription name:');
+  if (!name) return;
+  var amt = prompt('Monthly cost ($):');
+  var {data} = await sb.from('subscriptions').insert({name, amount:parseFloat(amt)||0}).select().single();
+  if (data) { subs.push(data); renderSubs(); toast('Added ' + name); }
+}
+
+async function deleteSub(id) {
+  await sb.from('subscriptions').delete().eq('id',id);
+  subs = subs.filter(s=>s.id!==id);
+  renderSubs();
+}
+
+// ── ACTION ITEMS ──
+var actions = [];
+var defaultActions = [
+  {text:'Schedule FCLE exam — Lake Worth Testing Center', target:'Mid-June 2026'},
+  {text:'Apply to UCF', target:'June 30, 2026'},
+  {text:'Check for PTK chapter invite at PBSC', target:'ASAP'},
+];
+async function loadActions() {
+  // Use todos table with a special tag, or just localStorage for simplicity
+  var saved = localStorage.getItem('elson_actions');
+  actions = saved ? JSON.parse(saved) : defaultActions.map(a=>({...a,done:false}));
+  renderActions();
+}
+
+function renderActions() {
+  var html = actions.map((a,i)=>`
+    <div class="check-row" onclick="toggleAction(${i})">
+      <div class="checkbox ${a.done?'checked':''}">✓</div>
+      <div class="row-main">
+        <div class="check-text ${a.done?'done':''}">${a.text}</div>
+        <div class="row-sub">${a.target}</div>
+      </div>
+    </div>
+  `).join('');
+  document.getElementById('action-list').innerHTML = html;
+}
+
+function toggleAction(i) {
+  actions[i].done = !actions[i].done;
+  localStorage.setItem('elson_actions', JSON.stringify(actions));
+  renderActions();
+}
+
+// ── PIANO ──
+var pianoLogs = [];
+async function loadPiano() {
+  var {data} = await sb.from('piano_logs').select('*').order('created_at',{ascending:false}).limit(20);
+  pianoLogs = data || [];
+  renderPiano();
+}
+
+function renderPiano() {
+  var today = new Date().toDateString();
+  var weekAgo = new Date(Date.now()-7*86400000).toDateString();
+  var todayMin = pianoLogs.filter(l=>l.date===today).reduce((s,l)=>s+l.minutes,0);
+  var weekMin = pianoLogs.filter(l=>new Date(l.date)>=new Date(weekAgo)).reduce((s,l)=>s+l.minutes,0);
+  document.getElementById('piano-today').textContent = todayMin;
+  document.getElementById('piano-week').textContent = weekMin;
+  var html = pianoLogs.slice(0,8).map(l=>`
+    <div class="log-entry">
+      <span class="log-min">${l.minutes}m</span>
+      <span class="log-note">${l.note||'Practice'}</span>
+      <span class="log-date">${l.date}</span>
+    </div>
+  `).join('');
+  document.getElementById('piano-log').innerHTML = html || '<div style="color:var(--text3);font-size:13px">No entries yet.</div>';
+}
+
+async function logPiano() {
+  var min = parseInt(document.getElementById('piano-min-inp').value);
+  var note = document.getElementById('piano-note-inp').value.trim();
+  if (!min||min<=0) return;
+  var {data} = await sb.from('piano_logs').insert({minutes:min, note, date:new Date().toDateString()}).select().single();
+  if (data) { pianoLogs.unshift(data); document.getElementById('piano-min-inp').value=''; document.getElementById('piano-note-inp').value=''; renderPiano(); toast('Logged ' + min + ' min ✓'); }
+}
+
+// ── FINANCE STATS ──
+var finStats = {takehome: 1328, expenses: 519};
+function loadFinStats() {
+  var saved = localStorage.getItem('elson_finstats');
+  if (saved) finStats = JSON.parse(saved);
+  renderFinStats();
+}
+function renderFinStats() {
+  document.getElementById('fin-takehome').textContent = '$' + finStats.takehome.toLocaleString();
+  document.getElementById('fin-expenses').textContent = '$' + finStats.expenses.toLocaleString();
+  var rate = Math.round(((finStats.takehome - finStats.expenses) / finStats.takehome) * 100);
+  document.getElementById('fin-savings').textContent = rate + '%';
+}
+function editFinStat(key) {
+  var label = key === 'takehome' ? 'Monthly take-home ($):' : 'Monthly expenses ($):';
+  var val = prompt(label, finStats[key]);
+  if (!val) return;
+  finStats[key] = parseFloat(val) || finStats[key];
+  localStorage.setItem('elson_finstats', JSON.stringify(finStats));
+  renderFinStats();
+}
+
+// ── ACCOUNTS ──
+var accounts = [];
+var defaultAccounts = [
+  {name:'Vanguard Roth IRA', note:'Empire Protocol', balance:''},
+  {name:'Publix 401(k) — Voya', note:'3% pretax → 9% auto-escalate', balance:''},
+  {name:'Wealthfront', note:'Emergency fund — never touch 🔒', balance:''},
+  {name:'TD Bank Checking', note:'Checking', balance:'994'},
+  {name:'Discover it (4888)', note:'Autopay: full statement balance', balance:''},
+];
+async function loadAccounts() {
+  var saved = localStorage.getItem('elson_accounts');
+  accounts = saved ? JSON.parse(saved) : defaultAccounts;
+  renderAccounts();
+}
+function renderAccounts() {
+  var html = accounts.map((a,i) => `
+    <div class="row">
+      <div class="row-main">
+        <div class="row-label">${a.name}</div>
+        <div class="row-sub">${a.note}</div>
+      </div>
+      ${a.balance ? `<span style="font-family:var(--font-mono);font-size:13px;color:var(--accent)">$${parseFloat(a.balance).toLocaleString()}</span>` : ''}
+      <button class="btn btn-ghost btn-sm" onclick="editAccount(${i})">✎</button>
+      <button class="del-btn" onclick="deleteAccount(${i})">×</button>
+    </div>
+  `).join('');
+  document.getElementById('accounts-list').innerHTML = html || '<div style="color:var(--text3);font-size:13px;padding:8px 0">No accounts.</div>';
+}
+function editAccount(i) {
+  var a = accounts[i];
+  var bal = prompt('Update balance for ' + a.name + ' ($):', a.balance || '');
+  if (bal === null) return;
+  accounts[i].balance = bal;
+  localStorage.setItem('elson_accounts', JSON.stringify(accounts));
+  renderAccounts();
+  toast('Updated ✓');
+}
+function deleteAccount(i) {
+  accounts.splice(i,1);
+  localStorage.setItem('elson_accounts', JSON.stringify(accounts));
+  renderAccounts();
+}
+function promptAddAccount() {
+  var name = prompt('Account name:');
+  if (!name) return;
+  var note = prompt('Note (e.g. "checking", "emergency fund"):') || '';
+  var bal = prompt('Current balance ($):') || '';
+  accounts.push({name, note, balance: bal});
+  localStorage.setItem('elson_accounts', JSON.stringify(accounts));
+  renderAccounts();
+  toast('Account added ✓');
+}
+
+// ── HOLDINGS ──
+var holdings = [];
+var defaultHoldings = [
+  {ticker:'VTI', name:'The Sword', note:'US equities core · DRIP on', badge:'Core', color:'green'},
+  {ticker:'IAUM', name:'The Shield', note:'Avg cost $47.27 · Gold', badge:'Hedge', color:'amber'},
+  {ticker:'COPX', name:'The Engine', note:'1 share @ $77.91 · Copper', badge:'Growth', color:'blue'},
+  {ticker:'XRPI', name:'The Bridge', note:'De-dollarization play', badge:'Crypto', color:'purple'},
+  {ticker:'VMFXX', name:'The Fuel', note:'$30/wk auto-transfer', badge:'Cash', color:'green'},
+  {ticker:'URNM', name:'The Reactor', note:'Next buy · Uranium miners', badge:'Pending', color:'amber'},
+];
+function loadHoldings() {
+  var saved = localStorage.getItem('elson_holdings');
+  holdings = saved ? JSON.parse(saved) : defaultHoldings;
+  renderHoldings();
+}
+function renderHoldings() {
+  var html = holdings.map((h,i) => `
+    <div class="row">
+      <div class="row-main">
+        <div class="row-label">${h.ticker} — ${h.name}</div>
+        <div class="row-sub">${h.note}</div>
+      </div>
+      <span class="badge badge-${h.color}">${h.badge}</span>
+      <button class="btn btn-ghost btn-sm" onclick="editHolding(${i})">✎</button>
+      <button class="del-btn" onclick="deleteHolding(${i})">×</button>
+    </div>
+  `).join('');
+  document.getElementById('holdings-list').innerHTML = html || '<div style="color:var(--text3);font-size:13px;padding:8px 0">No holdings.</div>';
+}
+function editHolding(i) {
+  var h = holdings[i];
+  var note = prompt('Update note for ' + h.ticker + ':', h.note);
+  if (note === null) return;
+  holdings[i].note = note;
+  localStorage.setItem('elson_holdings', JSON.stringify(holdings));
+  renderHoldings();
+  toast('Updated ✓');
+}
+function deleteHolding(i) {
+  holdings.splice(i,1);
+  localStorage.setItem('elson_holdings', JSON.stringify(holdings));
+  renderHoldings();
+}
+function promptAddHolding() {
+  var ticker = prompt('Ticker (e.g. VTI):');
+  if (!ticker) return;
+  var name = prompt('Nickname (e.g. The Sword):') || '';
+  var note = prompt('Note (e.g. "1 share @ $50"):') || '';
+  holdings.push({ticker: ticker.toUpperCase(), name, note, badge:'Hold', color:'blue'});
+  localStorage.setItem('elson_holdings', JSON.stringify(holdings));
+  renderHoldings();
+  toast('Holding added ✓');
+}
+
+// ── INIT ──
+async function init() {
+  loadFinStats();
+  loadAccounts();
+  loadHoldings();
+  await Promise.all([
+    loadStreak(),
+    loadTodos(),
+    loadWater(),
+    loadSupps(),
+    loadGym(),
+    loadWeight(),
+    loadSubs(),
+    loadActions(),
+    loadPiano(),
+  ]);
+}
+
+init();
+</script>
+</body>
+</html>
